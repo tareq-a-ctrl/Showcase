@@ -1,0 +1,7 @@
+run = "python worldwide_server.py"
+entrypoint = "worldwide_server.py"
+[env]
+PORT = "8765"
+[[ports]]
+localPort = 8765
+externalPort = 80

@@ -619,8 +619,14 @@ body{background:radial-gradient(ellipse at 50% -20%,#619dc2 0%,#203c63 37%,#0715
  </div>
 </div>
 
+<script id="spaceChallengeRules">
+const spaceChallengeRules=Object.freeze({
+ unlock(s){if(s.superHardUnlocked===true||!Number.isSafeInteger(s.credits)||s.credits<25000)return false;s.credits-=25000;s.superHardUnlocked=true;return true;},
+ reward(s,hard){if(hard&&s.superHardUnlocked!==true)return false;s.credits=Math.min(Number.MAX_SAFE_INTEGER,s.credits+(hard?250000:1000));return true;}
+});
+</script>
 <div class="wrap"><header class="heading"><div><div class="brandtop">🌙 KIMI & CHATGPT & TARIQ STUDIOS // SENTINEL FRONTIER V3.3 <span class="buildVersion" aria-label="Game version 3.0">V3.0</span></div><h1>OCEAN SKY 3D: <span>SENTINEL FRONTIER</span></h1><div class="subtitle">V3.2 • RESERVE CRAFT • VERIFIED SAVES • SMART MAX BUY • LIVE LOBBIES</div></div><button type="button" class="btn header-menu-toggle" id="mobileMenu" aria-expanded="false" aria-controls="headerTools">☰ MENU</button><button type="button" class="btn" id="garageToggle" aria-expanded="false">🛠 GARAGE</button><button type="button" class="btn v3-city-nav" id="v3CityNav">🏙 CITY V3</button><div class="tools" id="headerTools"><button type="button" class="btn" id="v29SettingsBtn">⚙ GRAPHICS</button><button type="button" class="btn" id="v29TutorialBtn">🌙 KIMI HELP</button><button type="button" class="btn" id="v29RebirthBtn">♻ REBIRTH</button><button type="button" class="btn" id="v29AdminBtn">👑 ADMIN</button><button type="button" class="btn pwa-install-btn" id="installApp">📲 INSTALL APP</button><button class="btn" id="exportSave">⬇ EXPORT SAVE</button><button class="btn" id="importSave">⬆ IMPORT SAVE</button><input id="saveFile" type="file" accept=".json,application/json" hidden><button class="btn" id="pause">⏸ PAUSE</button><button class="btn" id="sound">🔊 SOUND</button><button class="btn" id="v29MusicButton" type="button">🎵 MUSIC: ON</button><button class="btn alt" id="reset">↻ RESTART</button><button class="btn" id="full">⛶ FULLSCREEN</button></div></header>
-<nav id="orbitV4Nav" aria-label="Orbit navigation"><strong>V4 / ORBIT</strong><button type="button" data-orbit="home" aria-current="page">Home</button><button type="button" data-orbit="garage">Garage</button><button type="button" data-orbit="campaign">Campaign</button><button type="button" data-orbit="city">City</button><button type="button" data-orbit="rebirth">Rebirth</button><button type="button" data-orbit="settings">Settings</button><button type="button" id="orbitV4Music" aria-pressed="false">V2 music: OFF</button><span id="orbitV4MusicStatus" role="status">Soundtrack files not bundled</span></nav>
+<nav id="orbitV4Nav" aria-label="Orbit navigation"><strong>V4 / ORBIT</strong><button type="button" data-orbit="home" aria-current="page">Home</button><button type="button" data-orbit="garage">Garage</button><button type="button" data-orbit="campaign">Campaign</button><button type="button" data-orbit="city">City</button><button type="button" data-orbit="rebirth">Rebirth</button><button type="button" data-orbit="settings">Settings</button><button type="button" id="spaceChallengeOpen">Deep-space challenge</button><button type="button" id="orbitV4Music" aria-pressed="false">V2 music: OFF</button><span id="orbitV4MusicStatus" role="status">Soundtrack files not bundled</span></nav>
 <nav id="kimiGuideTrack" hidden aria-label="KIMI step-by-step tutorial">
  <strong>🌙 KIMI GUIDE</strong>
  <button type="button" data-kimi-step="0">1 LOAD</button>
@@ -858,7 +864,7 @@ const perkDefs=[['flair','✨ AFTERGLOW','Longer neon exhaust trail',600],['aegi
 const UPGRADE_MAX=25;
 const SILO_MAX=25;
 const blankLevels=()=>Object.fromEntries(trackDefs.map(([id])=>[id,0]));
-const freshSave=()=>({rebirths:0,credits:0,cleared:[],unlockedSectors:[0],speed:0,shield:0,hyper:false,owned:{loaner:true,swift:false,vortex:false,hyper:false},mode:'regular',selectedCraft:'loaner',craftLevels:{},craftPerks:{},siloLevel:0,baseHits:0,selectedIsland:0,city:blankCityV3(),fuelStocks:{},adminOptions:{warp:1},stats:{sorties:0,rescues:0},runSnapshot:null,saveVersion:32});
+const freshSave=()=>({superHardUnlocked:false,rebirths:0,credits:0,cleared:[],unlockedSectors:[0],speed:0,shield:0,hyper:false,owned:{loaner:true,swift:false,vortex:false,hyper:false},mode:'regular',selectedCraft:'loaner',craftLevels:{},craftPerks:{},siloLevel:0,baseHits:0,selectedIsland:0,city:blankCityV3(),fuelStocks:{},adminOptions:{warp:1},stats:{sorties:0,rescues:0},runSnapshot:null,saveVersion:32});
 let save=freshSave();
 try{
  let restored=false;
@@ -870,6 +876,7 @@ try{
 function normalizeSave(){
  const old=save;
  save={...freshSave(),...old};
+ save.superHardUnlocked=save.superHardUnlocked===true;
  // Admin awards may exceed the original 15 content tiers; retain that rank after reloading/importing.
  save.rebirths=Number.isFinite(Number(save.rebirths))?Math.min(Number.MAX_SAFE_INTEGER,Math.max(0,Math.floor(Number(save.rebirths)))):0;
  save.credits=Number.isFinite(+save.credits)?Math.max(0,Math.floor(+save.credits)):0;
@@ -941,7 +948,7 @@ function exportSave(){saveNow();let data={game:'KIMI SENTINEL FRONTIER',version:
 async function importSave(file){
  try{let raw=JSON.parse(await file.text()),payload=raw&&raw.save?raw.save:raw;
   if(!payload||typeof payload!=='object'||Array.isArray(payload)||!('owned' in payload)||!('credits' in payload))throw Error('That is not a KIMI save file');
-  save={...freshSave(),...payload};normalizeSave();v4PendingRun=save.runSnapshot;reset();saveNow();toast('SAVE IMPORTED • ITEMS RESTORED!');speak('KIMI','YOUR OWNED CRAFT AND UPGRADES ARE BACK! 🔥')
+  const permanentSpaceUnlock=save.superHardUnlocked===true;save={...freshSave(),...payload};save.superHardUnlocked=permanentSpaceUnlock||save.superHardUnlocked===true;normalizeSave();v4PendingRun=save.runSnapshot;reset();saveNow();toast('SAVE IMPORTED • ITEMS RESTORED!');speak('KIMI','YOUR OWNED CRAFT AND UPGRADES ARE BACK! 🔥')
  }catch(e){toast('IMPORT FAILED • CHECK SAVE FILE');console.error('Import failed',e)}
  $('saveFile').value='';
 }
@@ -2549,7 +2556,7 @@ function rebirthPanel(){const n=save.rebirths,report=rebirthReport();$('v29Rebir
 $('v29RebirthBtn').onclick=()=>{rebirthPanel();modal29('v29Rebirth')};
 $('v29DoRebirth').onclick=()=>{const report=rebirthReport();if(!report.ready||!labAllowed())return;
  if(!confirm('REBIRTH '+(save.rebirths+1)+'? RESET ALL COINS, PURCHASED CRAFT, PERKS, ISLANDS, AND UPGRADES? YOUR REBIRTH RANK SURVIVES.'))return;
- const next=save.rebirths+1;v4PendingRun=null;save=freshSave();save.rebirths=next;normalizeSave();selected=0;saveNow();reset();rebirthPanel();$('v29Rebirth').hidden=true;speak('KIMI','REBIRTH '+next+' COMPLETE! WELCOME TO THE NEXT REALM, VROOO!');toast('♻ REBIRTH '+next+'/15 COMPLETE');
+ const next=save.rebirths+1;const permanentSpaceUnlock=save.superHardUnlocked===true;v4PendingRun=null;save=freshSave();save.superHardUnlocked=permanentSpaceUnlock;save.rebirths=next;normalizeSave();selected=0;saveNow();reset();rebirthPanel();$('v29Rebirth').hidden=true;speak('KIMI','REBIRTH '+next+' COMPLETE! WELCOME TO THE NEXT REALM, VROOO!');toast('♻ REBIRTH '+next+'/15 COMPLETE');
 };
 for(const c of document.querySelectorAll('[data-v29-close]'))c.addEventListener('click',()=>{$(c.dataset.v29Close).hidden=true});
 $('v29AdminBtn').onclick=()=>{modal29('v29Admin');$('v3AdminRebirthResult').textContent='CURRENT REBIRTHS: '+save.rebirths.toLocaleString()};let adminOpen29=false;
@@ -2939,6 +2946,12 @@ function musicV29(dt){
 }
 $('v29GraphicSelect').value=gameSettings.gfx;$('v29ResolutionSelect').value=gameSettings.res;gfxWarning();
 
+// Separate non-combat challenge: share only the existing virtual economy and save flag.
+window.sentinelSpaceChallenge=Object.freeze({
+ read:()=>({wallet:save.credits,superHardUnlocked:save.superHardUnlocked===true,available:phase==='ready'||phase==='results'}),
+ unlock:()=>{if(phase!=='ready'&&phase!=='results')return false;const changed=spaceChallengeRules.unlock(save);if(changed){saveNow();refresh();}return changed;},
+ finish:hard=>{if(phase!=='ready'&&phase!=='results')return false;const changed=spaceChallengeRules.reward(save,hard===true);if(changed){saveNow();refresh();}return changed;}
+});
 initChat();reset();saveNow();
 if(!$('chatPanel').classList.contains('collapsed'))$('chatToggle').click();
 requestAnimationFrame(loop)
@@ -3035,7 +3048,7 @@ paint();
 const el=id=>document.getElementById(id),nav=el('orbitV4Nav'),button=el('orbitV4Music'),status=el('orbitV4MusicStatus');
 const tracks=Object.freeze({home:'orbit',settings:'orbit',campaign:'orbit',lobby:'signal',prepare:'ignition',cinematic:'ascension',explore:'velocity',city:'skyline',garage:'evolution',rebirth:'phoenix',results:'horizon'});
 let screen='home',enabled=false,current='',generation=0;const audio=new Audio();audio.loop=true;audio.volume=.5;audio.preload='none';
-function route(name){if(!Object.hasOwn(tracks,name))return;screen=name;if(!enabled)return;const track=tracks[name];if(track===current)return;current=track;const token=++generation;audio.pause();audio.src='./assets/audio/'+track+'-v2.mp3';status.textContent='Loading '+track+' V2';audio.play().then(()=>{if(token===generation)status.textContent='Playing '+track+' V2'}).catch(()=>{if(token===generation)status.textContent='Track unavailable: '+track});}
+function route(name){if(!Object.hasOwn(tracks,name))return;screen=name;if(!enabled)return;const track=tracks[name];if(track===current)return;current=track;const token=++generation;audio.pause();audio.replaceChildren(...['mp3','wav'].map(ext=>{const source=document.createElement('source');source.src='./audio/'+track+'-v2.'+ext;source.type=ext==='mp3'?'audio/mpeg':'audio/wav';return source}));audio.load();status.textContent='Loading '+track+' V2';audio.play().then(()=>{if(token===generation)status.textContent='Playing '+track+' V2'}).catch(()=>{if(token===generation)status.textContent='Track unavailable: '+track});}
 button.addEventListener('click',()=>{enabled=!enabled;button.setAttribute('aria-pressed',String(enabled));button.textContent='V2 music: '+(enabled?'ON':'OFF');if(enabled){current='';route(screen)}else{generation++;audio.pause();current='';status.textContent='V2 music off'}});
 function go(name){for(const b of nav.querySelectorAll('[data-orbit]')){if(b.dataset.orbit===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}switch(name){case 'home':window.scrollTo({top:0,behavior:'smooth'});break;case 'garage':if(el('garageToggle').getAttribute('aria-expanded')!=='true')el('garageToggle').click();el('garage').scrollIntoView({block:'start',behavior:'smooth'});break;case 'campaign':if(el('garageToggle').getAttribute('aria-expanded')!=='true')el('garageToggle').click();el('sectors').scrollIntoView({block:'start',behavior:'smooth'});break;case 'city':el('v3CityNav').click();break;case 'rebirth':el('v29RebirthBtn').click();break;case 'settings':el('v29SettingsBtn').click();break;}route(name)}
 nav.addEventListener('click',e=>{const b=e.target.closest('[data-orbit]');if(b)go(b.dataset.orbit)});
@@ -3047,6 +3060,20 @@ if(phaseNode)new MutationObserver(()=>{const next=phaseNode.textContent.trim();i
 for(const [id,name] of [['v4LobbyMenu','lobby'],['v29Rebirth','rebirth'],['v29Settings','settings']]){const modal=el(id);if(modal)new MutationObserver(()=>{if(!modal.hidden)route(name);else if(screen===name)route(phaseRoute())}).observe(modal,{attributes:true,attributeFilter:['hidden']});}
 const headline=el('headline');if(headline)new MutationObserver(()=>{const label=headline.textContent.trim();if(label==='LOADING ROCKET')route('prepare');else if(label==='FREE FLIGHT ENABLED'||label==='BACK IN FLIGHT'||label==='GUIDED LEVEL 1')route('explore');else if(label==='GAME OVER')route('results')}).observe(headline,{childList:true,characterData:true,subtree:true});
 window.addEventListener('sentinel:screen',e=>{if(typeof e.detail==='string')route(e.detail)});
+})();
+</script>
+<style>
+#spaceChallengeDialog{width:min(720px,94vw);max-height:90vh;overflow:auto;background:#08182b;color:#eaf8ff;border:1px solid #5bd7ff;border-radius:18px;padding:20px;font-family:system-ui,sans-serif}#spaceChallengeDialog::backdrop{background:#03101de8}#spaceChallengeDialog button{min-height:44px;padding:10px 15px;border-radius:10px;border:1px solid #254b65;background:#122c45;color:#eaf8ff;font-weight:700;cursor:pointer}#spaceChallengeDialog button:disabled{opacity:.45;cursor:not-allowed}#spaceChallengeDialog #spaceUnlock:not(:disabled){background:#ffd37b;color:#08182b}#spaceChallengeDialog #spaceHard:not(:disabled){background:#72f5c5;color:#08182b}#spaceChallengeDialog canvas{width:100%;height:auto;background:#050e22;border-radius:12px;display:block;touch-action:none}#spaceChallengeDialog .spaceRow{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}#spaceChallengeDialog [hidden]{display:none!important}
+</style>
+<dialog id="spaceChallengeDialog" aria-labelledby="spaceTitle"><h2 id="spaceTitle">Deep-space exploration challenge</h2><p id="spaceWallet"></p><p>Navigate glowing gates by choosing the open lane. No weapons or combat.</p><div class="spaceRow"><button id="spaceRegular" type="button">Regular • +1,000</button><button id="spaceUnlock" type="button">Unlock Super Hard • ◈ 25,000</button><button id="spaceHard" type="button">Super Hard • +250,000</button><button id="spaceClose" type="button">Close</button></div><p id="spaceStatus" role="status"></p><div id="spaceRun" hidden><canvas id="spaceCanvas" width="720" height="360" aria-label="Three-lane neon obstacle course"></canvas><div class="spaceRow"><button type="button" data-space-lane="0">Left</button><button type="button" data-space-lane="1">Center</button><button type="button" data-space-lane="2">Right</button><button id="spaceAbort" type="button">Abort run</button></div></div></dialog>
+<script id="spaceChallengeUI">
+(()=>{'use strict';const el=id=>document.getElementById(id),d=el('spaceChallengeDialog'),bridge=window.sentinelSpaceChallenge,c=el('spaceCanvas'),ctx=c.getContext('2d'),status=el('spaceStatus');let run=null,frame=0;const route=name=>window.dispatchEvent(new CustomEvent('sentinel:screen',{detail:name}));
+function paint(){const s=bridge.read();el('spaceWallet').textContent='Wallet: ◈ '+s.wallet.toLocaleString()+' • '+(s.superHardUnlocked?'Super Hard unlocked permanently':'Super Hard locked');el('spaceUnlock').disabled=!!run||!s.available||s.superHardUnlocked||s.wallet<25000;el('spaceHard').disabled=!!run||!s.available||!s.superHardUnlocked;el('spaceRegular').disabled=!!run||!s.available;}
+function end(win){if(!run)return;const hard=run.hard;run=null;cancelAnimationFrame(frame);el('spaceRun').hidden=true;const paid=win&&bridge.finish(hard);status.textContent=paid?'Course complete! +◈ '+(hard?250000:1000).toLocaleString():win?'Course complete; reward unavailable.':'Run ended. Try again!';route('results');paint();}
+function draw(now){if(!run)return;const elapsed=now-run.start,progress=Math.min(1,elapsed/run.ms),gate=Math.floor(elapsed/run.ms);if(gate>0){if(run.lane!==run.safe){end(false);return;}run.passed++;if(run.passed===run.total){end(true);return;}run.start=now;run.safe=(run.safe+1+Math.floor(Math.random()*2))%3;}
+ctx.fillStyle='#050e22';ctx.fillRect(0,0,720,360);for(let i=0;i<42;i++){const x=(i*173)%720,y=(i*97+now*.028*(1+i%3))%360;ctx.fillStyle=i%3?'#527aa6':'#d5fcff';ctx.fillRect(x,y,2,2);}for(let i=0;i<3;i++){ctx.strokeStyle='#254b65';ctx.strokeRect(i*240+4,20,232,320);ctx.fillStyle=i===run.safe?'#72f5c5':'#7856aa';ctx.fillRect(i*240+16,36+progress*210,208,42);}ctx.fillStyle='#5bd7ff';ctx.beginPath();ctx.ellipse(run.lane*240+120,302,44,16,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f0f8ff';ctx.font='18px system-ui';ctx.fillText('GATE '+(run.passed+1)+' / '+run.total+'   •   OPEN: '+['LEFT','CENTER','RIGHT'][run.safe],18,20);frame=requestAnimationFrame(draw);}
+function start(hard){if(run||!bridge.read().available||(hard&&!bridge.read().superHardUnlocked))return;run={hard,lane:1,safe:Math.floor(Math.random()*3),passed:0,total:hard?20:8,ms:hard?850:1600,start:performance.now()};el('spaceRun').hidden=false;status.textContent='Choose the mint-green lane before each gate reaches you.';paint();route('explore');frame=requestAnimationFrame(draw);}
+el('spaceChallengeOpen').onclick=()=>{paint();if(!d.open)d.showModal();route('prepare');};el('spaceUnlock').onclick=()=>{if(bridge.unlock())status.textContent='Super Hard permanently unlocked!';paint();};el('spaceRegular').onclick=()=>start(false);el('spaceHard').onclick=()=>start(true);el('spaceAbort').onclick=()=>end(false);el('spaceClose').onclick=()=>d.close();d.addEventListener('close',()=>{if(run)end(false);route('home');});d.querySelectorAll('[data-space-lane]').forEach(b=>b.onclick=()=>{if(run)run.lane=Number(b.dataset.spaceLane);});d.addEventListener('keydown',e=>{if(!run)return;const n={ArrowLeft:0,ArrowDown:1,ArrowRight:2}[e.key];if(n!==undefined){e.preventDefault();e.stopPropagation();run.lane=n;}});
 })();
 </script>
 </body></html>

@@ -1,9 +1,10 @@
 services:
   - type: web
-    name: sentinel-frontier-world
+    name: sentinel-frontier-v4-preview
     runtime: python
     plan: free
     region: frankfurt
+    branch: v4.0-upgrade
     buildCommand: pip install -r requirements.txt
     startCommand: python worldwide_server.py
     healthCheckPath: /api/health

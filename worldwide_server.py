@@ -233,6 +233,20 @@ async def noindex(request):
     return web.Response(text='User-agent: *\nDisallow: /\n', content_type='text/plain')
 
 
+AUDIO_TRACKS = frozenset(('orbit', 'signal', 'ignition', 'ascension', 'velocity', 'skyline', 'evolution', 'phoenix', 'horizon'))
+
+async def audio_asset(request):
+    name = request.match_info['filename']
+    allowed = {f'{track}-v2.{ext}' for track in AUDIO_TRACKS for ext in ('mp3', 'wav')}
+    if name not in allowed:
+        raise web.HTTPNotFound()
+    root = (BASE / 'audio').resolve()
+    path = (root / name).resolve()
+    if path.parent != root or not path.is_file():
+        raise web.HTTPNotFound()
+    return headers(web.FileResponse(path))
+
+
 def build_app():
     app = web.Application(client_max_size=2048)
     app.router.add_get('/', home)
@@ -243,6 +257,8 @@ def build_app():
     app.router.add_get('/api/health', health)
     app.router.add_get('/api/rooms', rooms_api)
     app.router.add_get('/ws', websocket)
+    app.router.add_get('/audio/{filename}', audio_asset)
+    app.router.add_get('/assets/audio/{filename}', audio_asset)
     app.router.add_get('/robots.txt', noindex)
     return app
 
