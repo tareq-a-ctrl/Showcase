@@ -1,2 +1,0 @@
-# Report delivery
-Approved: in-game bug/player form emailed through FormSubmit with owner activation. Direct browser POST to address-hiding alias preserves CAPTCHA. Render relay was blocked by provider browser verification and has been removed. Fields: category, optional player/room, description, version. No chat logs or attachments. FormSubmit controls spam protection and delivery. Inbox delivery cannot be guaranteed.
