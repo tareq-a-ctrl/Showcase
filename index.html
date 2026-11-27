@@ -551,6 +551,16 @@ body{background:radial-gradient(ellipse at 50% -20%,#619dc2 0%,#203c63 37%,#0715
 .v33-chat-buttons button:active{background:#267b82}
 @media(max-width:640px){.v33-chat-buttons button{padding:5px;font-size:9px}#v33QuickChat{padding:5px}}
 </style><!-- V3 God Mode Console: local simulation only -->
+<style id="orbitV4Skin">
+/* Orbit V4 UI */
+#orbitV4Nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;background:#08182b;border:1px solid #254b65;border-radius:16px;margin:8px 0;color:#eaf8ff;font-family:system-ui,sans-serif}
+#orbitV4Nav button{background:#122c45;color:#eaf8ff;border:1px solid #254b65;border-radius:12px;padding:10px 14px;cursor:pointer;min-height:44px;font-weight:700}
+#orbitV4Nav button[aria-current="page"]{background:#72f5c5;color:#08182b}
+#orbitV4Nav button:focus-visible{outline:2px solid #5bd7ff;outline-offset:3px}
+#orbitV4Nav strong{color:#5bd7ff;margin-right:6px}#orbitV4MusicStatus{font-size:12px;color:#a3bdd0}
+.v29-dialog,.v4-lobby-card,.mode-select.card{border-color:#254b65;border-radius:20px;background-color:#122c45}
+@media(max-width:740px){#orbitV4Nav{gap:6px;padding:8px}#orbitV4Nav button{flex:1 1 92px;padding:8px}#orbitV4MusicStatus{flex-basis:100%}}
+</style>
 </head>
 <body>
 <button type="button" id="godDock" aria-controls="godConsole" aria-expanded="false">👑 DEV CONSOLE</button>
@@ -603,6 +613,7 @@ body{background:radial-gradient(ellipse at 50% -20%,#619dc2 0%,#203c63 37%,#0715
 </div>
 
 <div class="wrap"><header class="heading"><div><div class="brandtop">🌙 KIMI & CHATGPT & TARIQ STUDIOS // SENTINEL FRONTIER V3.3 <span class="buildVersion" aria-label="Game version 3.0">V3.0</span></div><h1>OCEAN SKY 3D: <span>SENTINEL FRONTIER</span></h1><div class="subtitle">V3.2 • RESERVE CRAFT • VERIFIED SAVES • SMART MAX BUY • LIVE LOBBIES</div></div><button type="button" class="btn header-menu-toggle" id="mobileMenu" aria-expanded="false" aria-controls="headerTools">☰ MENU</button><button type="button" class="btn" id="garageToggle" aria-expanded="false">🛠 GARAGE</button><button type="button" class="btn v3-city-nav" id="v3CityNav">🏙 CITY V3</button><div class="tools" id="headerTools"><button type="button" class="btn" id="v29SettingsBtn">⚙ GRAPHICS</button><button type="button" class="btn" id="v29TutorialBtn">🌙 KIMI HELP</button><button type="button" class="btn" id="v29RebirthBtn">♻ REBIRTH</button><button type="button" class="btn" id="v29AdminBtn">👑 ADMIN</button><button type="button" class="btn pwa-install-btn" id="installApp">📲 INSTALL APP</button><button class="btn" id="exportSave">⬇ EXPORT SAVE</button><button class="btn" id="importSave">⬆ IMPORT SAVE</button><input id="saveFile" type="file" accept=".json,application/json" hidden><button class="btn" id="pause">⏸ PAUSE</button><button class="btn" id="sound">🔊 SOUND</button><button class="btn" id="v29MusicButton" type="button">🎵 MUSIC: ON</button><button class="btn alt" id="reset">↻ RESTART</button><button class="btn" id="full">⛶ FULLSCREEN</button></div></header>
+<nav id="orbitV4Nav" aria-label="Orbit navigation"><strong>V4 / ORBIT</strong><button type="button" data-orbit="home" aria-current="page">Home</button><button type="button" data-orbit="garage">Garage</button><button type="button" data-orbit="campaign">Campaign</button><button type="button" data-orbit="city">City</button><button type="button" data-orbit="rebirth">Rebirth</button><button type="button" data-orbit="settings">Settings</button><button type="button" id="orbitV4Music" aria-pressed="false">V2 music: OFF</button><span id="orbitV4MusicStatus" role="status">Soundtrack files not bundled</span></nav>
 <nav id="kimiGuideTrack" hidden aria-label="KIMI step-by-step tutorial">
  <strong>🌙 KIMI GUIDE</strong>
  <button type="button" data-kimi-step="0">1 LOAD</button>
@@ -3010,6 +3021,20 @@ el('startNext').onclick=()=>{if(step<2){step++;paint()}else start(false)};
 el('startSkip').onclick=()=>start(true);
 try{let preference=localStorage.getItem('sentinel.pilot.device');if(preference==='pc'||preference==='mobile')device=preference}catch{}
 paint();
+})();
+</script>
+<script id="orbitV4Controller">
+(()=>{'use strict';
+const el=id=>document.getElementById(id),nav=el('orbitV4Nav'),button=el('orbitV4Music'),status=el('orbitV4MusicStatus');
+const tracks=Object.freeze({home:'orbit',settings:'orbit',campaign:'orbit',lobby:'signal',prepare:'ignition',cinematic:'ascension',explore:'velocity',city:'skyline',garage:'evolution',rebirth:'phoenix',results:'horizon'});
+let screen='home',enabled=false,current='',generation=0;const audio=new Audio();audio.loop=true;audio.volume=.5;audio.preload='none';
+function route(name){if(!Object.hasOwn(tracks,name))return;screen=name;if(!enabled)return;const track=tracks[name];if(track===current)return;current=track;const token=++generation;audio.pause();audio.src='./assets/audio/'+track+'-v2.mp3';status.textContent='Loading '+track+' V2';audio.play().then(()=>{if(token===generation)status.textContent='Playing '+track+' V2'}).catch(()=>{if(token===generation)status.textContent='Track unavailable: '+track});}
+button.addEventListener('click',()=>{enabled=!enabled;button.setAttribute('aria-pressed',String(enabled));button.textContent='V2 music: '+(enabled?'ON':'OFF');if(enabled){current='';route(screen)}else{generation++;audio.pause();current='';status.textContent='V2 music off'}});
+function go(name){for(const b of nav.querySelectorAll('[data-orbit]')){if(b.dataset.orbit===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}switch(name){case 'home':window.scrollTo({top:0,behavior:'smooth'});break;case 'garage':if(el('garageToggle').getAttribute('aria-expanded')!=='true')el('garageToggle').click();el('garage').scrollIntoView({block:'start',behavior:'smooth'});break;case 'campaign':if(el('garageToggle').getAttribute('aria-expanded')!=='true')el('garageToggle').click();el('sectors').scrollIntoView({block:'start',behavior:'smooth'});break;case 'city':el('v3CityNav').click();break;case 'rebirth':el('v29RebirthBtn').click();break;case 'settings':el('v29SettingsBtn').click();break;}route(name)}
+nav.addEventListener('click',e=>{const b=e.target.closest('[data-orbit]');if(b)go(b.dataset.orbit)});
+for(const [id,name] of [['garageToggle','garage'],['v3CityNav','city'],['v29RebirthBtn','rebirth'],['v29SettingsBtn','settings'],['v4Multi','lobby'],['v4Solo','home']])el(id)?.addEventListener('click',()=>route(name));
+const lobby=el('v4LobbyMenu');if(lobby)new MutationObserver(()=>{if(!lobby.hidden)route('lobby')}).observe(lobby,{attributes:true,attributeFilter:['hidden']});
+window.addEventListener('sentinel:screen',e=>{if(typeof e.detail==='string')route(e.detail)});
 })();
 </script>
 </body></html>
