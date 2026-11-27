@@ -561,6 +561,13 @@ body{background:radial-gradient(ellipse at 50% -20%,#619dc2 0%,#203c63 37%,#0715
 .v29-dialog,.v4-lobby-card,.mode-select.card{border-color:#254b65;border-radius:20px;background-color:#122c45}
 @media(max-width:740px){#orbitV4Nav{gap:6px;padding:8px}#orbitV4Nav button{flex:1 1 92px;padding:8px}#orbitV4MusicStatus{flex-basis:100%}}
 </style>
+<style id="orbitV4HudPolish">
+/* Presentation only: no changes to simulation values or controls. */
+.hud .stat,.hud .objective{background-color:rgba(8,24,43,.88);border:1px solid #254b65;border-radius:14px;box-shadow:0 2px 8px #08182b44}
+.hud .stat small{font-family:system-ui,sans-serif;letter-spacing:.035em}.hud .stat b{font-variant-numeric:tabular-nums}
+.hud .ann{font-family:system-ui,sans-serif}.mode-select.card{border:1px solid #254b65;box-shadow:0 8px 24px #08182b44}
+@media(prefers-reduced-motion:reduce){#orbitV4Nav *{transition:none!important}}
+</style>
 </head>
 <body>
 <button type="button" id="godDock" aria-controls="godConsole" aria-expanded="false">👑 DEV CONSOLE</button>
@@ -3033,7 +3040,12 @@ button.addEventListener('click',()=>{enabled=!enabled;button.setAttribute('aria-
 function go(name){for(const b of nav.querySelectorAll('[data-orbit]')){if(b.dataset.orbit===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}switch(name){case 'home':window.scrollTo({top:0,behavior:'smooth'});break;case 'garage':if(el('garageToggle').getAttribute('aria-expanded')!=='true')el('garageToggle').click();el('garage').scrollIntoView({block:'start',behavior:'smooth'});break;case 'campaign':if(el('garageToggle').getAttribute('aria-expanded')!=='true')el('garageToggle').click();el('sectors').scrollIntoView({block:'start',behavior:'smooth'});break;case 'city':el('v3CityNav').click();break;case 'rebirth':el('v29RebirthBtn').click();break;case 'settings':el('v29SettingsBtn').click();break;}route(name)}
 nav.addEventListener('click',e=>{const b=e.target.closest('[data-orbit]');if(b)go(b.dataset.orbit)});
 for(const [id,name] of [['garageToggle','garage'],['v3CityNav','city'],['v29RebirthBtn','rebirth'],['v29SettingsBtn','settings'],['v4Multi','lobby'],['v4Solo','home']])el(id)?.addEventListener('click',()=>route(name));
-const lobby=el('v4LobbyMenu');if(lobby)new MutationObserver(()=>{if(!lobby.hidden)route('lobby')}).observe(lobby,{attributes:true,attributeFilter:['hidden']});
+const phaseRoutes=Object.freeze({'SILO STANDBY':'home','ROCKET LOADED':'prepare','LAUNCH CINEMATIC':'cinematic','SAVED FLIGHT RESTORED':'explore','PRESET FLIGHT ROUTE':'explore','SORTIE COMPLETE':'results','GAME OVER':'results'});
+const phaseNode=el('phase');let lastPhase=phaseNode?.textContent.trim()||'';
+function phaseRoute(){return phaseRoutes[lastPhase]||'home'}
+if(phaseNode)new MutationObserver(()=>{const next=phaseNode.textContent.trim();if(next===lastPhase)return;lastPhase=next;if(Object.hasOwn(phaseRoutes,next))route(phaseRoute())}).observe(phaseNode,{childList:true,characterData:true,subtree:true});
+for(const [id,name] of [['v4LobbyMenu','lobby'],['v29Rebirth','rebirth'],['v29Settings','settings']]){const modal=el(id);if(modal)new MutationObserver(()=>{if(!modal.hidden)route(name);else if(screen===name)route(phaseRoute())}).observe(modal,{attributes:true,attributeFilter:['hidden']});}
+const headline=el('headline');if(headline)new MutationObserver(()=>{const label=headline.textContent.trim();if(label==='LOADING ROCKET')route('prepare');else if(label==='FREE FLIGHT ENABLED'||label==='BACK IN FLIGHT'||label==='GUIDED LEVEL 1')route('explore');else if(label==='GAME OVER')route('results')}).observe(headline,{childList:true,characterData:true,subtree:true});
 window.addEventListener('sentinel:screen',e=>{if(typeof e.detail==='string')route(e.detail)});
 })();
 </script>
